@@ -193,6 +193,13 @@ export interface VolunteerSubmission {
   status: 'new' | 'reviewed' | 'contacted';
 }
 
+export interface Executive {
+  id: string;
+  name: string;
+  portfolio: string;
+  image: string;
+}
+
 export interface MomoAccount {
   id: string;
   network: string; // e.g. "MTN Mobile Money", "Telecel Cash", "AT Money"

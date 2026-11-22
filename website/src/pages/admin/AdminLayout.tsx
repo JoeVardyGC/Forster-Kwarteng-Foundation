@@ -6,6 +6,7 @@ import { CarouselView } from './views/CarouselView';
 import { ProjectsView } from './views/ProjectsView';
 import { EventsView } from './views/EventsView';
 import { StoriesView } from './views/StoriesView';
+import { ExecutivesView } from './views/ExecutivesView';
 import { InboxView } from './views/InboxView';
 import { SettingsView } from './views/SettingsView';
 import {
@@ -23,6 +24,7 @@ import {
   Shield,
   ChevronRight,
   Sparkles,
+  Users,
 } from 'lucide-react';
 
 interface AdminLayoutProps {
@@ -34,7 +36,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onNavigateHome }) => {
   const { contactMessages, volunteerSubmissions } = useData();
 
   const [activeTab, setActiveTab] = useState<
-    'dashboard' | 'carousel' | 'projects' | 'events' | 'stories' | 'inbox' | 'settings'
+    'dashboard' | 'carousel' | 'projects' | 'events' | 'stories' | 'executives' | 'inbox' | 'settings'
   >('dashboard');
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -72,6 +74,12 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onNavigateHome }) => {
       id: 'stories',
       label: 'Beneficiary Stories',
       icon: Quote,
+      badge: null,
+    },
+    {
+      id: 'executives',
+      label: 'Executive Team',
+      icon: Users,
       badge: null,
     },
     {
@@ -348,6 +356,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onNavigateHome }) => {
           {activeTab === 'projects' && <ProjectsView />}
           {activeTab === 'events' && <EventsView />}
           {activeTab === 'stories' && <StoriesView />}
+          {activeTab === 'executives' && <ExecutivesView />}
           {activeTab === 'inbox' && <InboxView />}
           {activeTab === 'settings' && <SettingsView />}
         </div>

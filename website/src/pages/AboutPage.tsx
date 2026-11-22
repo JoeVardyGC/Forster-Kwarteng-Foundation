@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { PageId } from '../types';
 import { useData } from '../context/DataContext';
 import { FOUNDATION_INFO, CORE_VALUES } from '../data/foundationData';
@@ -22,7 +22,18 @@ interface AboutPageProps {
 }
 
 export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onOpenDonateModal }) => {
-  const { foundationInfo } = useData();
+  const { foundationInfo, executives } = useData();
+
+  // Executive cards copy the founder portrait's rendered width so they are always the same size.
+  const founderPortraitRef = useRef<HTMLDivElement>(null);
+  const [portraitWidth, setPortraitWidth] = useState<number | null>(null);
+  useEffect(() => {
+    const el = founderPortraitRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([entry]) => setPortraitWidth(entry.contentRect.width + 8));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const valueIcons: Record<string, React.ReactNode> = {
     ShieldCheck: <ShieldCheck className="w-5 h-5 text-[#000080]" />,
     HeartHandshake: <HeartHandshake className="w-5 h-5 text-rose-500" />,
@@ -303,7 +314,10 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onOpenDonateMo
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Left Column: Portrait */}
             <div className="md:col-span-5 flex justify-center">
-              <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl border-4 border-slate-100 bg-slate-100 w-full max-w-sm aspect-[4/5] group">
+              <div
+                ref={founderPortraitRef}
+                className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl border-4 border-slate-100 bg-slate-100 w-full max-w-sm aspect-[4/5] group"
+              >
                 <img
                   src={founderInfo.image}
                   alt={`${founderInfo.name} — ${founderInfo.role}`}
@@ -352,6 +366,47 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onOpenDonateMo
             </div>
           </div>
         </div>
+
+        {/* Executive Team — managed & ordered from Admin → Executive Team */}
+        {executives.length > 0 && (
+          <div className="mt-14">
+            <div className="text-left mb-8">
+              <h2 className="text-2xl sm:text-3xl font-extrabold font-['Outfit'] text-slate-900">
+                Our Executives
+              </h2>
+              <p className="text-slate-500 text-xs sm:text-sm mt-1 max-w-2xl">
+                The leadership team stewarding our programmes and operations.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap justify-center gap-8">
+              {executives.map((exec) => (
+                <div
+                  key={exec.id}
+                  style={portraitWidth ? { width: portraitWidth } : undefined}
+                  className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl border-4 border-slate-100 bg-slate-100 w-full max-w-full sm:max-w-sm aspect-[4/5] group"
+                >
+                  <img
+                    src={exec.image}
+                    alt={`${exec.name} — ${exec.portfolio}`}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-[center_12%] group-hover:scale-103 transition-transform duration-700 ease-out"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent pointer-events-none" />
+
+                  <div className="absolute bottom-4 left-4 right-4 p-3.5 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-white/20 text-white shadow-lg">
+                    <div className="text-sm font-extrabold font-['Outfit'] tracking-wide text-white">
+                      {exec.name}
+                    </div>
+                    <div className="text-xs font-medium text-amber-300 mt-0.5">
+                      {exec.portfolio}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* ========================================================= */}

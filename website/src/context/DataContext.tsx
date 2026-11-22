@@ -9,6 +9,7 @@ import type {
   VolunteerSubmission,
   MomoAccount,
   BankAccount,
+  Executive,
 } from '../types';
 import {
   OUR_PROGRAMS,
@@ -93,6 +94,7 @@ interface DataContextType {
   foundationInfo: typeof FOUNDATION_INFO;
   momoAccounts: MomoAccount[];
   bankAccounts: BankAccount[];
+  executives: Executive[];
   contactMessages: ContactSubmission[];
   volunteerSubmissions: VolunteerSubmission[];
 
@@ -131,6 +133,12 @@ interface DataContextType {
   addBankAccount: (account: Omit<BankAccount, 'id'>) => void;
   updateBankAccount: (id: string, updated: Partial<BankAccount>) => void;
   deleteBankAccount: (id: string) => void;
+
+  // Executive Team Actions (displayed after the Founder on the About page)
+  addExecutive: (exec: Omit<Executive, 'id'>) => void;
+  updateExecutive: (id: string, updated: Partial<Executive>) => void;
+  deleteExecutive: (id: string) => void;
+  reorderExecutives: (executives: Executive[]) => void;
 
   // Submission Inbox Actions
   submitContactForm: (data: Omit<ContactSubmission, 'id' | 'date' | 'status'>) => void;
@@ -177,6 +185,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       foundationInfo: FOUNDATION_INFO,
       momoAccounts: DEFAULT_MOMO_ACCOUNTS,
       bankAccounts: DEFAULT_BANK_ACCOUNTS,
+      executives: [],
       contactMessages: [],
       volunteerSubmissions: [],
     };
@@ -204,6 +213,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>(
     initial.bankAccounts || DEFAULT_BANK_ACCOUNTS
   );
+  const [executives, setExecutives] = useState<Executive[]>(initial.executives || []);
   const [contactMessages, setContactMessages] = useState<ContactSubmission[]>(
     initial.contactMessages || []
   );
@@ -223,6 +233,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         foundationInfo,
         momoAccounts,
         bankAccounts,
+        executives,
         contactMessages,
         volunteerSubmissions,
       };
@@ -239,6 +250,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     foundationInfo,
     momoAccounts,
     bankAccounts,
+    executives,
     contactMessages,
     volunteerSubmissions,
   ]);
@@ -258,6 +270,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         storiesData,
         generalSettings,
         financialSettings,
+        executivesSettings,
         contactsData,
         volsData,
       ] = await Promise.all([
@@ -268,6 +281,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         fetchSupabaseCollection<BeneficiaryStory>('stories'),
         fetchSupabaseDoc<Partial<typeof FOUNDATION_INFO>>('settings', 'general'),
         fetchSupabaseDoc<{ momoAccounts?: MomoAccount[]; bankAccounts?: BankAccount[] }>('settings', 'financials'),
+        fetchSupabaseDoc<{ executives?: Executive[] }>('settings', 'executives'),
         fetchSupabaseCollection<ContactSubmission>('contact_messages'),
         fetchSupabaseCollection<VolunteerSubmission>('volunteer_submissions'),
       ]);
@@ -304,6 +318,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (Array.isArray(financialSettings.bankAccounts)) {
           setBankAccounts(financialSettings.bankAccounts);
         }
+      }
+      if (executivesSettings && Array.isArray(executivesSettings.executives)) {
+        setExecutives(executivesSettings.executives);
       }
       if (contactsData) {
         const cleanMsgs = contactsData.filter(
@@ -572,6 +589,33 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     saveFinancialsToCloud(momoAccounts, newAccounts);
   };
 
+  // --- Executive Team Actions ---
+  // Stored as one ordered list in settings/executives so the admin's display order is preserved.
+  const saveExecutives = (list: Executive[]) => {
+    const clean = list.map((e) => cleanFirestoreData(e));
+    setExecutives(clean);
+    syncDocToCloud('settings', 'executives', {
+      executives: clean,
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const addExecutive = (exec: Omit<Executive, 'id'>) => {
+    saveExecutives([...executives, { ...exec, id: `exec-${Date.now()}` }]);
+  };
+
+  const updateExecutive = (id: string, updated: Partial<Executive>) => {
+    saveExecutives(executives.map((e) => (e.id === id ? { ...e, ...updated, id } : e)));
+  };
+
+  const deleteExecutive = (id: string) => {
+    saveExecutives(executives.filter((e) => e.id !== id));
+  };
+
+  const reorderExecutives = (list: Executive[]) => {
+    saveExecutives(list);
+  };
+
   // --- Inbox Submissions ---
   const submitContactForm = (data: Omit<ContactSubmission, 'id' | 'date' | 'status'>) => {
     const newMsg: ContactSubmission = cleanFirestoreData({
@@ -641,6 +685,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setFoundationInfo(FOUNDATION_INFO);
     setMomoAccounts(DEFAULT_MOMO_ACCOUNTS);
     setBankAccounts(DEFAULT_BANK_ACCOUNTS);
+    setExecutives([]);
     setContactMessages([]);
     setVolunteerSubmissions([]);
     try {
@@ -661,6 +706,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         foundationInfo,
         momoAccounts,
         bankAccounts,
+        executives,
         contactMessages,
         volunteerSubmissions,
 
@@ -693,6 +739,11 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         addBankAccount,
         updateBankAccount,
         deleteBankAccount,
+
+        addExecutive,
+        updateExecutive,
+        deleteExecutive,
+        reorderExecutives,
 
         submitContactForm,
         deleteContactMessage,
