@@ -95,6 +95,7 @@ interface DataContextType {
   momoAccounts: MomoAccount[];
   bankAccounts: BankAccount[];
   executives: Executive[];
+  advisoryBoard: Executive[];
   contactMessages: ContactSubmission[];
   volunteerSubmissions: VolunteerSubmission[];
 
@@ -139,6 +140,12 @@ interface DataContextType {
   updateExecutive: (id: string, updated: Partial<Executive>) => void;
   deleteExecutive: (id: string) => void;
   reorderExecutives: (executives: Executive[]) => void;
+
+  // Advisory Board Actions (displayed after the Executives on the About page)
+  addAdvisor: (advisor: Omit<Executive, 'id'>) => void;
+  updateAdvisor: (id: string, updated: Partial<Executive>) => void;
+  deleteAdvisor: (id: string) => void;
+  reorderAdvisoryBoard: (advisors: Executive[]) => void;
 
   // Submission Inbox Actions
   submitContactForm: (data: Omit<ContactSubmission, 'id' | 'date' | 'status'>) => void;
@@ -186,6 +193,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       momoAccounts: DEFAULT_MOMO_ACCOUNTS,
       bankAccounts: DEFAULT_BANK_ACCOUNTS,
       executives: [],
+      advisoryBoard: [],
       contactMessages: [],
       volunteerSubmissions: [],
     };
@@ -214,6 +222,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     initial.bankAccounts || DEFAULT_BANK_ACCOUNTS
   );
   const [executives, setExecutives] = useState<Executive[]>(initial.executives || []);
+  const [advisoryBoard, setAdvisoryBoard] = useState<Executive[]>(initial.advisoryBoard || []);
   const [contactMessages, setContactMessages] = useState<ContactSubmission[]>(
     initial.contactMessages || []
   );
@@ -234,6 +243,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         momoAccounts,
         bankAccounts,
         executives,
+        advisoryBoard,
         contactMessages,
         volunteerSubmissions,
       };
@@ -251,6 +261,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     momoAccounts,
     bankAccounts,
     executives,
+    advisoryBoard,
     contactMessages,
     volunteerSubmissions,
   ]);
@@ -271,6 +282,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         generalSettings,
         financialSettings,
         executivesSettings,
+        advisorySettings,
         contactsData,
         volsData,
       ] = await Promise.all([
@@ -282,6 +294,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         fetchSupabaseDoc<Partial<typeof FOUNDATION_INFO>>('settings', 'general'),
         fetchSupabaseDoc<{ momoAccounts?: MomoAccount[]; bankAccounts?: BankAccount[] }>('settings', 'financials'),
         fetchSupabaseDoc<{ executives?: Executive[] }>('settings', 'executives'),
+        fetchSupabaseDoc<{ advisors?: Executive[] }>('settings', 'advisory_board'),
         fetchSupabaseCollection<ContactSubmission>('contact_messages'),
         fetchSupabaseCollection<VolunteerSubmission>('volunteer_submissions'),
       ]);
@@ -321,6 +334,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       if (executivesSettings && Array.isArray(executivesSettings.executives)) {
         setExecutives(executivesSettings.executives);
+      }
+      if (advisorySettings && Array.isArray(advisorySettings.advisors)) {
+        setAdvisoryBoard(advisorySettings.advisors);
       }
       if (contactsData) {
         const cleanMsgs = contactsData.filter(
@@ -616,6 +632,33 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     saveExecutives(list);
   };
 
+  // --- Advisory Board Actions ---
+  // Stored as one ordered list in settings/advisory_board, mirroring the executive team.
+  const saveAdvisoryBoard = (list: Executive[]) => {
+    const clean = list.map((a) => cleanFirestoreData(a));
+    setAdvisoryBoard(clean);
+    syncDocToCloud('settings', 'advisory_board', {
+      advisors: clean,
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const addAdvisor = (advisor: Omit<Executive, 'id'>) => {
+    saveAdvisoryBoard([...advisoryBoard, { ...advisor, id: `advisor-${Date.now()}` }]);
+  };
+
+  const updateAdvisor = (id: string, updated: Partial<Executive>) => {
+    saveAdvisoryBoard(advisoryBoard.map((a) => (a.id === id ? { ...a, ...updated, id } : a)));
+  };
+
+  const deleteAdvisor = (id: string) => {
+    saveAdvisoryBoard(advisoryBoard.filter((a) => a.id !== id));
+  };
+
+  const reorderAdvisoryBoard = (list: Executive[]) => {
+    saveAdvisoryBoard(list);
+  };
+
   // --- Inbox Submissions ---
   const submitContactForm = (data: Omit<ContactSubmission, 'id' | 'date' | 'status'>) => {
     const newMsg: ContactSubmission = cleanFirestoreData({
@@ -686,6 +729,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setMomoAccounts(DEFAULT_MOMO_ACCOUNTS);
     setBankAccounts(DEFAULT_BANK_ACCOUNTS);
     setExecutives([]);
+    setAdvisoryBoard([]);
     setContactMessages([]);
     setVolunteerSubmissions([]);
     try {
@@ -707,6 +751,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         momoAccounts,
         bankAccounts,
         executives,
+        advisoryBoard,
         contactMessages,
         volunteerSubmissions,
 
@@ -744,6 +789,10 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         updateExecutive,
         deleteExecutive,
         reorderExecutives,
+        addAdvisor,
+        updateAdvisor,
+        deleteAdvisor,
+        reorderAdvisoryBoard,
 
         submitContactForm,
         deleteContactMessage,

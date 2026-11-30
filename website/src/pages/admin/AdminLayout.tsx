@@ -25,6 +25,7 @@ import {
   ChevronRight,
   Sparkles,
   Users,
+  Landmark,
 } from 'lucide-react';
 
 interface AdminLayoutProps {
@@ -36,7 +37,15 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onNavigateHome }) => {
   const { contactMessages, volunteerSubmissions } = useData();
 
   const [activeTab, setActiveTab] = useState<
-    'dashboard' | 'carousel' | 'projects' | 'events' | 'stories' | 'executives' | 'inbox' | 'settings'
+    | 'dashboard'
+    | 'carousel'
+    | 'projects'
+    | 'events'
+    | 'stories'
+    | 'executives'
+    | 'advisory'
+    | 'inbox'
+    | 'settings'
   >('dashboard');
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -80,6 +89,12 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onNavigateHome }) => {
       id: 'executives',
       label: 'Executive Team',
       icon: Users,
+      badge: null,
+    },
+    {
+      id: 'advisory',
+      label: 'Advisory Board',
+      icon: Landmark,
       badge: null,
     },
     {
@@ -356,7 +371,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onNavigateHome }) => {
           {activeTab === 'projects' && <ProjectsView />}
           {activeTab === 'events' && <EventsView />}
           {activeTab === 'stories' && <StoriesView />}
-          {activeTab === 'executives' && <ExecutivesView />}
+          {activeTab === 'executives' && <ExecutivesView key="executives" variant="executives" />}
+          {activeTab === 'advisory' && <ExecutivesView key="advisory" variant="advisory" />}
           {activeTab === 'inbox' && <InboxView />}
           {activeTab === 'settings' && <SettingsView />}
         </div>

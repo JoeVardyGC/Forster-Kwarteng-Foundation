@@ -19,8 +19,57 @@ type Draft = Omit<Executive, 'id'> & { id?: string };
 
 const EMPTY_DRAFT: Draft = { name: '', portfolio: '', image: '' };
 
-export const ExecutivesView: React.FC = () => {
-  const { executives, addExecutive, updateExecutive, deleteExecutive, reorderExecutives } = useData();
+type Variant = 'executives' | 'advisory';
+
+const COPY: Record<
+  Variant,
+  {
+    eyebrow: string;
+    title: string;
+    singular: string;
+    plural: string;
+    description: string;
+    roleLabel: string;
+    rolePlaceholder: string;
+    namePlaceholder: string;
+    uploadFolder: string;
+  }
+> = {
+  executives: {
+    eyebrow: 'Stewardship & Leadership',
+    title: 'Executive Team',
+    singular: 'Executive',
+    plural: 'executives',
+    description:
+      'Executives appear on the About page right after the Founder, in the order shown below. Use the arrows (or drag a row) to choose who comes first.',
+    roleLabel: 'Portfolio',
+    rolePlaceholder: 'e.g. Director of Programmes',
+    namePlaceholder: 'e.g. Mrs. Abena Owusu',
+    uploadFolder: 'executives',
+  },
+  advisory: {
+    eyebrow: 'Governance & Counsel',
+    title: 'Advisory Board',
+    singular: 'Advisor',
+    plural: 'advisors',
+    description:
+      'Advisory Board members appear on the About page right after the Executives, in the order shown below. Use the arrows (or drag a row) to choose who comes first.',
+    roleLabel: 'Title / Expertise',
+    rolePlaceholder: 'e.g. Board Chair, Education Policy',
+    namePlaceholder: 'e.g. Prof. Kwame Mensah',
+    uploadFolder: 'advisory_board',
+  },
+};
+
+export const ExecutivesView: React.FC<{ variant?: Variant }> = ({ variant = 'executives' }) => {
+  const data = useData();
+  const copy = COPY[variant];
+  const isAdvisory = variant === 'advisory';
+  const executives = isAdvisory ? data.advisoryBoard : data.executives;
+  const addExecutive = isAdvisory ? data.addAdvisor : data.addExecutive;
+  const updateExecutive = isAdvisory ? data.updateAdvisor : data.updateExecutive;
+  const deleteExecutive = isAdvisory ? data.deleteAdvisor : data.deleteExecutive;
+  const reorderExecutives = isAdvisory ? data.reorderAdvisoryBoard : data.reorderExecutives;
 
   const [draft, setDraft] = useState<Draft | null>(null);
   const [toDelete, setToDelete] = useState<Executive | null>(null);
@@ -44,11 +93,11 @@ export const ExecutivesView: React.FC = () => {
     e.preventDefault();
     if (!draft) return;
     if (!draft.name.trim() || !draft.portfolio.trim()) {
-      setFormError('Name and portfolio are required.');
+      setFormError(`Name and ${copy.roleLabel.toLowerCase()} are required.`);
       return;
     }
     if (!draft.image) {
-      setFormError('Please upload a picture of the executive.');
+      setFormError(`Please upload a picture of the ${copy.singular.toLowerCase()}.`);
       return;
     }
     const payload = {
@@ -69,7 +118,7 @@ export const ExecutivesView: React.FC = () => {
     e.target.value = '';
     if (!file) return;
     setIsUploading(true);
-    uploadImageToStorage(file, 'executives')
+    uploadImageToStorage(file, copy.uploadFolder)
       .then((url) => setDraft((prev) => (prev ? { ...prev, image: url } : prev)))
       .catch(() => setFormError('Image upload failed. Please try another picture.'))
       .finally(() => setIsUploading(false));
@@ -90,15 +139,12 @@ export const ExecutivesView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#000080]">
             <Users className="w-4 h-4 text-[#F5BD02]" />
-            Stewardship & Leadership
+            {copy.eyebrow}
           </div>
           <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-1 font-['Outfit']">
-            Executive Team ({executives.length})
+            {copy.title} ({executives.length})
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-xl">
-            Executives appear on the About page right after the Founder, in the order shown below.
-            Use the arrows (or drag a row) to choose who comes first.
-          </p>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-xl">{copy.description}</p>
         </div>
 
         <button
@@ -106,7 +152,7 @@ export const ExecutivesView: React.FC = () => {
           className="px-4 py-2.5 rounded-xl bg-[#000080] hover:bg-[#00006a] text-white font-bold text-xs shadow-md transition-all cursor-pointer flex items-center gap-2"
         >
           <Plus className="w-4 h-4 text-[#F5BD02]" />
-          <span>Add Executive</span>
+          <span>Add {copy.singular}</span>
         </button>
       </div>
 
@@ -114,9 +160,9 @@ export const ExecutivesView: React.FC = () => {
       {executives.length === 0 ? (
         <div className="bg-white p-10 rounded-2xl border border-dashed border-slate-300 text-center">
           <UserCircle2 className="w-10 h-10 text-slate-300 mx-auto" />
-          <p className="text-sm font-bold text-slate-700 mt-3">No executives added yet</p>
+          <p className="text-sm font-bold text-slate-700 mt-3">No {copy.plural} added yet</p>
           <p className="text-xs text-slate-500 mt-1">
-            Click “Add Executive” to add a name, portfolio and picture.
+            Click “Add {copy.singular}” to add a name, {copy.roleLabel.toLowerCase()} and picture.
           </p>
         </div>
       ) : (
@@ -194,7 +240,7 @@ export const ExecutivesView: React.FC = () => {
           <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <h3 className="text-lg font-bold text-slate-900 font-['Outfit']">
-                {draft.id ? 'Edit Executive' : 'Add Executive'}
+                {draft.id ? `Edit ${copy.singular}` : `Add ${copy.singular}`}
               </h3>
               <button
                 onClick={() => setDraft(null)}
@@ -210,7 +256,7 @@ export const ExecutivesView: React.FC = () => {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Mrs. Abena Owusu"
+                  placeholder={copy.namePlaceholder}
                   value={draft.name}
                   onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-[#000080] outline-none"
@@ -218,11 +264,11 @@ export const ExecutivesView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Portfolio *</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">{copy.roleLabel} *</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Director of Programmes"
+                  placeholder={copy.rolePlaceholder}
                   value={draft.portfolio}
                   onChange={(e) => setDraft({ ...draft, portfolio: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-[#000080] outline-none"
@@ -285,7 +331,7 @@ export const ExecutivesView: React.FC = () => {
                   disabled={isUploading}
                   className="px-5 py-2 rounded-xl bg-[#000080] text-white text-xs font-bold hover:bg-[#00006a] cursor-pointer shadow-md disabled:opacity-60"
                 >
-                  Save Executive
+                  Save {copy.singular}
                 </button>
               </div>
             </form>
@@ -300,7 +346,7 @@ export const ExecutivesView: React.FC = () => {
             <div className="w-14 h-14 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4">
               <AlertCircle className="w-7 h-7" />
             </div>
-            <h3 className="text-lg font-bold text-slate-900 font-['Outfit']">Remove Executive?</h3>
+            <h3 className="text-lg font-bold text-slate-900 font-['Outfit']">Remove {copy.singular}?</h3>
             <p className="text-xs text-slate-500 mt-2 leading-relaxed">
               <strong className="text-slate-800">{toDelete.name}</strong> will no longer appear on the About page.
             </p>

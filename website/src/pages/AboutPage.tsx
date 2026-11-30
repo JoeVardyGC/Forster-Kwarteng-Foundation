@@ -22,7 +22,7 @@ interface AboutPageProps {
 }
 
 export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onOpenDonateModal }) => {
-  const { foundationInfo, executives } = useData();
+  const { foundationInfo, executives, advisoryBoard } = useData();
 
   // Executive cards copy the founder portrait's rendered width so they are always the same size.
   const founderPortraitRef = useRef<HTMLDivElement>(null);
@@ -395,11 +395,52 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onOpenDonateMo
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent pointer-events-none" />
 
                   <div className="absolute bottom-4 left-4 right-4 p-3.5 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-white/20 text-white shadow-lg">
-                    <div className="text-sm font-extrabold font-['Outfit'] tracking-wide text-white">
+                    <div className="text-base sm:text-lg font-extrabold font-['Outfit'] tracking-wide text-white leading-snug">
                       {exec.name}
                     </div>
                     <div className="text-xs font-medium text-amber-300 mt-0.5">
                       {exec.portfolio}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Advisory Board — managed & ordered from Admin → Advisory Board */}
+        {advisoryBoard.length > 0 && (
+          <div className="mt-14">
+            <div className="text-left mb-8">
+              <h2 className="text-2xl sm:text-3xl font-extrabold font-['Outfit'] text-slate-900">
+                Our Advisory Board
+              </h2>
+              <p className="text-slate-500 text-xs sm:text-sm mt-1 max-w-2xl">
+                Distinguished advisors who guide our strategy, governance and long-term impact.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap justify-center gap-8">
+              {advisoryBoard.map((advisor) => (
+                <div
+                  key={advisor.id}
+                  style={portraitWidth ? { width: portraitWidth } : undefined}
+                  className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl border-4 border-slate-100 bg-slate-100 w-full max-w-full sm:max-w-sm aspect-[4/5] group"
+                >
+                  <img
+                    src={advisor.image}
+                    alt={`${advisor.name} — ${advisor.portfolio}`}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-[center_12%] group-hover:scale-103 transition-transform duration-700 ease-out"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent pointer-events-none" />
+
+                  <div className="absolute bottom-4 left-4 right-4 p-3.5 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-white/20 text-white shadow-lg">
+                    <div className="text-base sm:text-lg font-extrabold font-['Outfit'] tracking-wide text-white leading-snug">
+                      {advisor.name}
+                    </div>
+                    <div className="text-xs font-medium text-amber-300 mt-0.5">
+                      {advisor.portfolio}
                     </div>
                   </div>
                 </div>
